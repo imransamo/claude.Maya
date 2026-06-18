@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maya · Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131520; --bg-2:#171a26; --panel:#1c2030; --panel-2:#21263a;
+    --line:#2c3247; --line-soft:#242a3d;
+    --ink:#ECE9E1; --ink-mute:#8C92A8; --ink-dim:#5E6480;
+    --brass:#E0A94E; --brass-soft:rgba(224,169,78,.14);
+    --sage:#54BE93; --sage-soft:rgba(84,190,147,.14);
+    --coral:#E96B52; --coral-soft:rgba(233,107,82,.14);
+    --f-display:'Bricolage Grotesque',sans-serif; --f-body:'IBM Plex Sans',sans-serif; --f-mono:'IBM Plex Mono',monospace;
+    --rail:248px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh}
+  .app.hide{display:none}
+  ::selection{background:var(--brass-soft)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}::-webkit-scrollbar-track{background:transparent}
+
+  .rail{background:var(--bg-2);border-right:1px solid var(--line-soft);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;padding:20px 20px 16px}
+  .brand .mark{width:26px;height:26px;flex:none}
+  .brand .word{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em}
+  .brand .live{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10.5px;color:var(--sage);text-transform:uppercase;letter-spacing:.08em}
+  .brand .live i{width:7px;height:7px;border-radius:50%;background:var(--sage);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(84,190,147,.45)}70%{box-shadow:0 0 0 7px rgba(84,190,147,0)}100%{box-shadow:0 0 0 0 rgba(84,190,147,0)}}
+  .switcher{padding:6px 14px 14px;border-bottom:1px solid var(--line-soft)}
+  .switcher .lbl{font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);padding:0 6px 8px;display:flex;justify-content:space-between}
+  .switcher .lbl a{color:var(--brass);text-decoration:none;cursor:pointer}
+  .ind{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--ink);cursor:pointer;font-family:var(--f-body);font-size:13.5px;font-weight:500;text-align:left;position:relative}
+  .ind .ico{font-size:15px}
+  .ind .cap{font-family:var(--f-mono);font-size:9.5px;color:var(--ink-dim);margin-left:auto;letter-spacing:.05em;margin-right:14px}
+  .ind:after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--ink-mute);border-bottom:1.5px solid var(--ink-mute);transform:translateY(-65%) rotate(45deg)}
+  .ind-menu{display:none;margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .ind-menu.open{display:block}
+  .ind-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;background:none;border:0;color:var(--ink-mute);cursor:pointer;font-family:var(--f-body);font-size:13px;text-align:left}
+  .ind-menu button:hover{background:var(--panel-2);color:var(--ink)}
+  .ind-menu button.on{color:var(--brass)}
+  .ind-menu .add{border-top:1px solid var(--line-soft);color:var(--brass)}
+  nav{padding:14px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+  nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:9px;color:var(--ink-mute);text-decoration:none;font-weight:500;cursor:pointer;position:relative}
+  nav a .ni{width:18px;text-align:center;opacity:.85}
+  nav a .badge{margin-left:auto;font-family:var(--f-mono);font-size:10.5px;background:var(--coral-soft);color:var(--coral);padding:1px 7px;border-radius:20px}
+  nav a:hover,nav a.active{background:var(--panel);color:var(--ink)}
+  nav a.active:before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;background:var(--brass);border-radius:0 3px 3px 0}
+  .rail-foot{padding:14px;border-top:1px solid var(--line-soft);font-family:var(--f-mono);font-size:11px;color:var(--ink-dim);line-height:1.7}
+  .rail-foot .num{color:var(--ink-mute)}
+  .rail-foot .plan{display:inline-block;margin-top:6px;color:var(--brass);background:var(--brass-soft);padding:2px 8px;border-radius:6px;font-size:10px}
+  .rail-foot .lo{display:block;margin-top:8px;color:var(--ink-mute);cursor:pointer;text-decoration:none}
+
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line-soft);position:sticky;top:0;background:rgba(19,21,32,.82);backdrop-filter:blur(8px);z-index:5}
+  .topbar h1{font-family:var(--f-display);font-weight:600;font-size:20px;letter-spacing:-.01em}
+  .topbar .sub{color:var(--ink-mute);font-size:13px}
+  .topbar .ctx{margin-left:auto;display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:11px;color:var(--ink-mute)}
+  .topbar .ctx .chip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:8px}
+  .topbar .ctx .chip b{color:var(--ink)}
+  .view{padding:26px;flex:1;display:none}.view.show{display:block}
+
+  .inbox{display:grid;grid-template-columns:330px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:calc(100vh - 150px)}
+  .conv-list{border-right:1px solid var(--line);background:var(--bg-2);overflow-y:auto}
+  .cl-head{padding:14px 16px;border-bottom:1px solid var(--line-soft);display:flex;gap:8px;align-items:center}
+  .cl-head .seg{display:flex;gap:4px;background:var(--panel);border-radius:8px;padding:3px}
+  .cl-head .seg button{border:0;background:none;color:var(--ink-mute);font-family:var(--f-mono);font-size:10.5px;padding:5px 10px;border-radius:6px;cursor:pointer}
+  .cl-head .seg button.on{background:var(--panel-2);color:var(--ink)}
+  .conv{padding:13px 16px;border-bottom:1px solid var(--line-soft);cursor:pointer;display:flex;gap:12px}
+  .conv:hover,.conv.sel{background:var(--panel)}
+  .conv.sel{box-shadow:inset 3px 0 0 var(--brass)}
+  .conv .av{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;font-family:var(--f-display);font-weight:600;font-size:15px;color:var(--bg)}
+  .conv .meta{min-width:0;flex:1}
+  .conv .row1{display:flex;align-items:baseline;gap:8px}
+  .conv .nm{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .tm{margin-left:auto;font-family:var(--f-mono);font-size:10px;color:var(--ink-dim)}
+  .conv .pv{color:var(--ink-mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .tag{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.04em;padding:2px 7px;border-radius:5px;text-transform:uppercase;margin-top:5px;display:inline-block}
+  .tag.ai{background:var(--sage-soft);color:var(--sage)}.tag.human{background:var(--coral-soft);color:var(--coral)}.tag.lead{background:var(--brass-soft);color:var(--brass)}
+  .thread{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+  .th-head{padding:15px 20px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:12px}
+  .th-head .av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--f-display);font-weight:600;color:var(--bg);font-size:14px}
+  .th-head .info b{font-size:14px}.th-head .info span{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-dim)}
+  .th-head .ai-state{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .th-head .dot{font-family:var(--f-mono);font-size:11px;color:var(--sage);display:flex;align-items:center;gap:6px}
+  .th-head .dot i{width:7px;height:7px;border-radius:50%;background:var(--sage)}
+  .takeover{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:12.5px;padding:7px 14px;border-radius:9px;cursor:pointer}
+  .takeover.active{background:var(--coral);border-color:var(--coral);color:#fff}
+  .msgs{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+  .day{align-self:center;font-family:var(--f-mono);font-size:10px;color:var(--ink-dim);letter-spacing:.08em;text-transform:uppercase}
+  .bub{max-width:74%;padding:9px 13px;border-radius:14px;font-size:13.5px;line-height:1.5;position:relative}
+  .bub .t{display:block;font-family:var(--f-mono);font-size:9.5px;color:var(--ink-dim);margin-top:5px;text-align:right}
+  .bub.them{align-self:flex-start;background:var(--panel);border-bottom-left-radius:5px}
+  .bub.us{align-self:flex-end;background:#243b30;border-bottom-right-radius:5px}
+  .bub.us.byai:before{content:"AI";position:absolute;top:-7px;right:9px;font-family:var(--f-mono);font-size:8.5px;background:var(--sage);color:var(--bg);padding:1px 5px;border-radius:4px}
+  .compose{padding:14px 18px;border-top:1px solid var(--line-soft)}
+  .suggest{background:var(--sage-soft);border:1px solid rgba(84,190,147,.25);border-radius:11px;padding:11px 13px;margin-bottom:11px;font-size:13px}
+  .suggest .lab{font-family:var(--f-mono);font-size:9.5px;color:var(--sage);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:5px}
+  .suggest .acts{display:flex;gap:8px;margin-top:10px}
+  .suggest .acts button{font-size:12px;font-weight:600;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .suggest .acts button.go{background:var(--sage);border-color:var(--sage);color:var(--bg)}
+  .cbar{display:flex;gap:10px;align-items:center}
+  .cbar input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--ink);font-family:var(--f-body);font-size:13.5px}
+  .cbar input::placeholder{color:var(--ink-dim)}
+  .cbar .send{background:var(--brass);border:0;width:42px;height:42px;border-radius:11px;cursor:pointer;color:var(--bg);font-size:17px}
+  .simbar{display:flex;gap:8px;margin-top:10px;padding-top:11px;border-top:1px dashed var(--line)}
+  .simbar input{flex:1;background:var(--bg-2);border:1px dashed var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);font-family:var(--f-body);font-size:12.5px}
+  .simbar input::placeholder{color:var(--ink-dim)}
+  .simbar button{background:none;border:1px dashed var(--brass);color:var(--brass);font-family:var(--f-mono);font-size:11px;padding:0 13px;border-radius:9px;cursor:pointer}
+  .simbar .lab{font-family:var(--f-mono);font-size:9px;color:var(--ink-dim);align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.1em}
+
+  .board{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px}
+  .col{flex:0 0 270px;background:var(--bg-2);border:1px solid var(--line-soft);border-radius:13px;display:flex;flex-direction:column;max-height:calc(100vh - 168px)}
+  .col-h{padding:13px 15px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:9px}
+  .col-h .nm{font-weight:600;font-size:13px}
+  .col-h .ct{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink-dim);background:var(--panel);padding:1px 8px;border-radius:20px}
+  .col-h .swatch{width:9px;height:9px;border-radius:3px}
+  .col-body{padding:12px;display:flex;flex-direction:column;gap:11px;overflow-y:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+  .card .ct1{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .card .who{font-weight:600;font-size:13px}.card .amt{margin-left:auto;font-family:var(--f-mono);font-size:12px;color:var(--brass)}
+  .card .desc{color:var(--ink-mute);font-size:12.5px}
+  .card .ft{display:flex;gap:8px;margin-top:9px;font-family:var(--f-mono);font-size:10px;color:var(--ink-dim)}
+  .card .ft .src{margin-left:auto;color:var(--sage)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px 17px}
+  .kpi .k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-mute)}
+  .kpi .v{font-family:var(--f-display);font-weight:600;font-size:30px;margin-top:9px}
+  .kpi .d{font-family:var(--f-mono);font-size:11px;margin-top:6px}.kpi .d.up{color:var(--sage)}.kpi .d.dn{color:var(--coral)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px 20px}
+  .panel h3{font-family:var(--f-display);font-weight:600;font-size:15px;margin-bottom:3px}
+  .panel .ph-sub{color:var(--ink-mute);font-size:12.5px;margin-bottom:18px}
+  .chart{display:flex;align-items:flex-end;gap:7px;height:180px;padding-top:10px}
+  .chart .bar{flex:1;background:linear-gradient(180deg,var(--brass),rgba(224,169,78,.25));border-radius:5px 5px 0 0;position:relative;min-height:3px}
+  .chart .bar.peak{background:linear-gradient(180deg,var(--sage),rgba(84,190,147,.3))}
+  .chart .bar span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-family:var(--f-mono);font-size:9px;color:var(--ink-dim)}
+  .chart-wrap{margin-bottom:24px}
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  .funnel-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-soft)}.funnel-row:last-child{border:0}
+  .funnel-row .fl{font-size:13px;width:130px}
+  .funnel-row .ftrack{flex:1;height:9px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .funnel-row .ffill{height:100%;background:var(--brass);border-radius:6px}
+  .funnel-row .fv{font-family:var(--f-mono);font-size:12px;color:var(--ink-mute);width:50px;text-align:right}
+
+  .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .kcard{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px}
+  .kcard h3{font-family:var(--f-display);font-weight:600;font-size:15px;display:flex;gap:9px;margin-bottom:4px}
+  .kcard .ksub{color:var(--ink-mute);font-size:12.5px;margin-bottom:15px}
+  .field{margin-bottom:13px}
+  .field label{font-family:var(--f-mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-dim);display:block;margin-bottom:6px}
+  .field input,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--ink);font-family:var(--f-body);font-size:13px;resize:vertical}
+  .field textarea{min-height:74px;line-height:1.5}
+  .save{background:var(--brass);border:0;color:var(--bg);font-weight:600;font-size:13px;padding:9px 16px;border-radius:9px;cursor:pointer;margin-top:4px}
+  .saved{color:var(--sage);font-family:var(--f-mono);font-size:11px;margin-left:10px}
+
+  .bc{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .seg-pick{display:flex;flex-direction:column;gap:9px;margin:6px 0 16px}
+  .seg-pick label{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13px}
+  .seg-pick label .ct{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink-mute)}
+  .seg-pick input{accent-color:var(--brass);width:15px;height:15px}
+  .phone{background:#0c0e16;border:1px solid var(--line);border-radius:22px;padding:14px;max-width:300px}
+  .phone .scr{background:#0a160f;border-radius:14px;padding:14px;min-height:240px}
+  .phone .pbub{background:#243b30;border-radius:12px;border-bottom-left-radius:5px;padding:10px 12px;font-size:13px;line-height:1.5}
+  .phone .ptop{font-family:var(--f-mono);font-size:10px;color:var(--ink-dim);text-align:center;margin-bottom:12px}
+
+  .scard{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px}
+  .scard h3{font-family:var(--f-display);font-weight:600;font-size:15px;margin-bottom:3px}
+  .scard .ssub{color:var(--ink-mute);font-size:12.5px;margin-bottom:16px}
+  .srow{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line-soft)}.srow:last-child{border:0}
+  .srow .si b{font-size:13.5px;display:block}.srow .si span{font-size:12.5px;color:var(--ink-mute)}
+  .srow .st{margin-left:auto}
+  .conn{font-family:var(--f-mono);font-size:11px;color:var(--sage);display:flex;align-items:center;gap:7px}.conn i{width:8px;height:8px;border-radius:50%;background:var(--sage)}
+  .toggle{width:46px;height:26px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;border:0;flex:none;transition:.2s}
+  .toggle:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:.2s}
+  .toggle.on{background:var(--sage)}.toggle.on:after{left:23px;background:var(--bg)}
+  .beta{font-family:var(--f-mono);font-size:9px;background:var(--brass-soft);color:var(--brass);padding:1px 6px;border-radius:5px;margin-left:8px}
+  .hint{font-family:var(--f-mono);font-size:11px;color:var(--ink-dim);background:var(--bg-2);border:1px dashed var(--line);border-radius:10px;padding:11px 14px;margin-bottom:20px;display:flex;gap:9px}.hint b{color:var(--brass)}
+
+  /* AUTH */
+  .auth{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(1200px 600px at 70% -10%,rgba(224,169,78,.08),transparent),var(--bg);z-index:100}
+  .auth.hide{display:none}
+  .auth .box{width:380px;max-width:90vw;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px}
+  .auth .lg{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .auth .lg .word{font-family:var(--f-display);font-weight:700;font-size:24px}
+  .auth h2{font-family:var(--f-display);font-weight:600;font-size:19px;margin:14px 0 3px}
+  .auth p{color:var(--ink-mute);font-size:13px;margin-bottom:18px}
+  .auth .field input{padding:11px 13px}
+  .auth .err{background:var(--coral-soft);color:var(--coral);font-size:12.5px;padding:9px 12px;border-radius:9px;margin-bottom:12px}
+  .auth .err.hide{display:none}
+  .auth .go{width:100%;background:var(--brass);border:0;color:var(--bg);font-weight:600;font-size:14px;padding:12px;border-radius:10px;cursor:pointer;margin-top:4px}
+  .auth .sw{text-align:center;color:var(--ink-mute);font-size:13px;margin-top:16px}
+  .auth .sw a{color:var(--brass);cursor:pointer}
+  .auth .demo{text-align:center;font-family:var(--f-mono);font-size:11px;color:var(--ink-dim);margin-top:14px;border-top:1px solid var(--line-soft);padding-top:14px}
+  .auth .demo a{color:var(--sage);cursor:pointer}
+
+  /* modal */
+  .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,11,18,.7);z-index:90}
+  .modal.hide{display:none}
+  .modal .mbox{width:420px;max-width:90vw;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+  .modal h3{font-family:var(--f-display);font-weight:600;font-size:18px;margin-bottom:4px}
+  .modal p{color:var(--ink-mute);font-size:13px;margin-bottom:16px}
+  .ind-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .ind-grid button{display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:11px;color:var(--ink);cursor:pointer;font-family:var(--f-body);font-size:13px;text-align:left}
+  .ind-grid button:hover{border-color:var(--brass)}
+  .ind-grid button .ico{font-size:18px}
+  .modal .x{float:right;color:var(--ink-mute);cursor:pointer;font-size:18px}
+
+  .mob-burger{display:none}
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr}
+    .rail{position:fixed;left:-260px;z-index:50;transition:.2s;box-shadow:0 0 40px rgba(0,0,0,.5)}.rail.open{left:0}
+    .inbox{grid-template-columns:1fr;height:auto}.conv-list{max-height:280px}
+    .kpis{grid-template-columns:repeat(2,1fr)}.kgrid,.grid2,.bc{grid-template-columns:1fr}
+    .mob-burger{display:grid;width:38px;height:38px;border-radius:10px;background:var(--panel);border:1px solid var(--line);place-items:center;cursor:pointer;color:var(--ink);font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ════ AUTH ════ -->
+<div class="auth" id="auth">
+  <div class="box">
+    <div class="lg">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M5 21 C5 21 9 7 14 7 C19 7 23 21 23 21" stroke="#E0A94E" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="21" r="2.6" fill="#54BE93"/><circle cx="23" cy="21" r="2.6" fill="#E0A94E"/></svg>
+      <span class="word">Maya</span>
+    </div>
+    <h2 id="authTitle">Welcome back</h2>
+    <p id="authSub">Log in to your console</p>
+    <div class="err hide" id="authErr"></div>
+    <div class="field" id="nameField" style="display:none"><label>Your name</label><input id="auName" placeholder="Aisha Khan"></div>
+    <div class="field"><label>Email</label><input id="auEmail" type="email" placeholder="you@business.com"></div>
+    <div class="field"><label>Password</label><input id="auPass" type="password" placeholder="••••••••"></div>
+    <button class="go" id="authBtn" onclick="submitAuth()">Continue</button>
+    <div class="sw" id="authSwitch"></div>
+    <div class="demo">Just exploring? <a onclick="useDemo()">Use the demo account →</a></div>
+  </div>
+</div>
+
+<!-- ════ ADD AGENT MODAL ════ -->
+<div class="modal hide" id="addModal">
+  <div class="mbox">
+    <span class="x" onclick="closeAdd()">✕</span>
+    <h3>New agent</h3>
+    <p>Pick an industry — the console relabels itself and the agent comes pre-briefed. You can edit everything in Knowledge after.</p>
+    <div class="ind-grid" id="indGrid"></div>
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div class="app hide" id="app">
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 28 28" fill="none"><path d="M5 21 C5 21 9 7 14 7 C19 7 23 21 23 21" stroke="var(--brass)" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="21" r="2.6" fill="var(--sage)"/><circle cx="23" cy="21" r="2.6" fill="var(--brass)"/></svg>
+      <span class="word">Maya</span><span class="live"><i></i>live</span>
+    </div>
+    <div class="switcher">
+      <div class="lbl"><span>Active agent</span><a onclick="openAdd()">＋ new</a></div>
+      <button class="ind" onclick="toggleInd(event)">
+        <span class="ico" id="indIco">☕</span><span id="indName">—</span><span class="cap" id="indCap"></span>
+      </button>
+      <div class="ind-menu" id="indMenu"></div>
+    </div>
+    <nav id="nav">
+      <a data-view="inbox" class="active"><span class="ni">💬</span> Inbox <span class="badge" id="inboxBadge"></span></a>
+      <a data-view="pipeline"><span class="ni">▦</span> <span id="navPipe">Orders</span></a>
+      <a data-view="insights"><span class="ni">📈</span> Insights</a>
+      <a data-view="knowledge"><span class="ni">📖</span> Knowledge</a>
+      <a data-view="broadcast"><span class="ni">📣</span> Broadcast</a>
+      <a data-view="settings"><span class="ni">⚙</span> Settings</a>
+    </nav>
+    <div class="rail-foot">
+      <div>WhatsApp <span class="num" id="footNum"></span></div>
+      <div id="footUser">Owner</div>
+      <span class="plan">Growth · $49/mo</span>
+      <a class="lo" onclick="logout()">Log out</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="mob-burger" onclick="document.getElementById('rail').classList.toggle('open')">☰</div>
+      <div><h1 id="vTitle">Inbox</h1><div class="sub" id="vSub">Live conversations your agent is handling right now</div></div>
+      <div class="ctx">
+        <div class="chip">Today · <b id="ctxConvos">—</b> chats</div>
+        <div class="chip">AI handled · <b id="ctxAuto">—</b></div>
+      </div>
+    </div>
+
+    <section class="view show" id="view-inbox">
+      <div class="inbox">
+        <div class="conv-list">
+          <div class="cl-head"><div class="seg"><button class="on">All</button><button>Needs you</button><button>Leads</button></div></div>
+          <div id="convList"></div>
+        </div>
+        <div class="thread">
+          <div class="th-head">
+            <div class="av" id="thAv">A</div>
+            <div class="info"><b id="thName">—</b><span id="thNum"></span></div>
+            <div class="ai-state"><span class="dot" id="aiDot"><i></i> agent replying</span>
+              <button class="takeover" id="takeoverBtn" onclick="toggleTakeover()">Take over</button></div>
+          </div>
+          <div class="msgs" id="msgs"></div>
+          <div class="compose">
+            <div class="suggest" id="suggestBox">
+              <span class="lab">⟢ Agent suggests reply</span>
+              <span id="suggestText"></span>
+              <div class="acts"><button class="go" onclick="sendSuggested()">Send as-is</button><button onclick="editSuggested()">Edit</button></div>
+            </div>
+            <div class="cbar"><input placeholder="Type to jump in — agent pauses while you do" id="cInput" onkeydown="if(event.key==='Enter')sendReply()"><button class="send" onclick="sendReply()">➤</button></div>
+            <div class="simbar">
+              <span class="lab">DEMO</span>
+              <input id="simInput" placeholder="Simulate a customer message → watch the agent reply live" onkeydown="if(event.key==='Enter')simulate()">
+              <button onclick="simulate()">Send as customer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-pipeline">
+      <div class="hint"><span>⟢</span><div>Cards flow left → right as the agent works each conversation. Columns are <b id="pipeWord">order</b> stages for this agent — switch the agent up top to watch them relabel.</div></div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="view" id="view-insights">
+      <div class="kpis" id="kpis"></div>
+      <div class="chart-wrap panel"><h3>Conversations by hour</h3><div class="ph-sub" id="chartSub"></div><div class="chart" id="chart"></div></div>
+      <div class="grid2">
+        <div class="panel"><h3 id="funnelTitle">Funnel</h3><div class="ph-sub">Where conversations turn into money — and where they leak</div><div id="funnel"></div></div>
+        <div class="panel"><h3>This week</h3><div class="ph-sub">Versus last week</div><div id="weekStats"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-knowledge">
+      <div class="hint"><span>⟢</span><div>Edit anything here and the agent's behaviour updates <b>instantly</b> — no code, no redeploy.</div></div>
+      <div class="kgrid" id="kgrid"></div>
+    </section>
+
+    <section class="view" id="view-broadcast">
+      <div class="bc">
+        <div class="panel">
+          <h3>New broadcast</h3><div class="ph-sub">Send an approved WhatsApp template to a customer segment</div>
+          <div class="field"><label>Audience</label></div>
+          <div class="seg-pick" id="segPick"></div>
+          <div class="field"><label>Message</label><textarea id="bcMsg">Assalam o Alaikum! 🌙 Friday special live now. Reply MENU to see more.</textarea></div>
+          <button class="save" onclick="sendBroadcast()">Schedule broadcast →</button><span class="saved hide" id="bcSaved">Queued ✓</span>
+        </div>
+        <div class="panel" style="background:var(--bg-2)">
+          <h3 style="font-size:14px">Preview</h3><div class="ph-sub" style="margin-bottom:14px">How it lands on a customer's phone</div>
+          <div class="phone"><div class="scr"><div class="ptop" id="bcBrand">AGENT</div><div class="pbub" id="bcPreview"></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <div class="scard">
+        <h3>Channels</h3><div class="ssub">Where this agent receives and answers</div>
+        <div class="srow"><div class="si"><b>WhatsApp messaging</b><span>Meta Cloud API · text, voice notes, images</span></div><div class="st"><span class="conn"><i></i>Connected</span></div></div>
+        <div class="srow"><div class="si"><b>WhatsApp voice calls <span class="beta">BETA</span></b><span>AI answers calls via WhatsApp Business Calling API — verify regional eligibility first</span></div><div class="st"><button class="toggle" data-k="voiceInbound" onclick="toggleSetting(this)"></button></div></div>
+        <div class="srow"><div class="si"><b>Outbound calls <span class="beta">BETA</span></b><span>Agent calls customers back after consent template</span></div><div class="st"><button class="toggle" data-k="voiceOutbound" onclick="toggleSetting(this)"></button></div></div>
+      </div>
+      <div class="scard">
+        <h3>Handoff & alerts</h3><div class="ssub">When a human should step in</div>
+        <div class="srow"><div class="si"><b>Manager number</b><span id="mgrPhone">—</span></div><div class="st" style="font-family:var(--f-mono);font-size:12px;color:var(--ink-mute)">edit in code/env</div></div>
+        <div class="srow"><div class="si"><b>Hourly summary</b><span>“12 contacted, 4 orders, 1 complaint”</span></div><div class="st"><button class="toggle" data-k="hourlySummary" onclick="toggleSetting(this)"></button></div></div>
+        <div class="srow"><div class="si"><b>Escalate angry customers to human</b><span>Detects frustration and pings you live</span></div><div class="st"><button class="toggle" data-k="escalateAngry" onclick="toggleSetting(this)"></button></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const COLORS=['#E0A94E','#54BE93','#7C9CF0','#E96B52','#C792E0'];
+const api=(p,o={})=>fetch('/api'+p,{headers:{'content-type':'application/json'},credentials:'same-origin',...o}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw d;return d;});
+
+/* ───── AUTH ───── */
+let mode='login';
+function setAuthMode(m){mode=m;
+  document.getElementById('authTitle').textContent=m==='login'?'Welcome back':'Create your account';
+  document.getElementById('authSub').textContent=m==='login'?'Log in to your console':'Start managing your WhatsApp agents';
+  document.getElementById('nameField').style.display=m==='login'?'none':'block';
+  document.getElementById('authSwitch').innerHTML=m==='login'?`New here? <a onclick="setAuthMode('signup')">Create an account</a>`:`Have an account? <a onclick="setAuthMode('login')">Log in</a>`;
+  document.getElementById('authErr').classList.add('hide');
+}
+async function submitAuth(){
+  const email=document.getElementById('auEmail').value,pass=document.getElementById('auPass').value,name=document.getElementById('auName').value;
+  try{
+    if(mode==='signup')await api('/auth/signup',{method:'POST',body:JSON.stringify({name,email,password:pass})});
+    else await api('/auth/login',{method:'POST',body:JSON.stringify({email,password:pass})});
+    boot();
+  }catch(e){const el=document.getElementById('authErr');el.textContent=e.error||'Something went wrong';el.classList.remove('hide');}
+}
+function useDemo(){document.getElementById('auEmail').value='demo@letsmaya.com';document.getElementById('auPass').value='demo1234';setAuthMode('login');submitAuth();}
+async function logout(){await api('/auth/logout',{method:'POST'});location.reload();}
+
+/* ───── STATE ───── */
+let me=null, agents=[], curAgent=null, data=null, curConv=null, industries=[];
+
+async function boot(){
+  try{me=await api('/me');}catch{document.getElementById('auth').classList.remove('hide');document.getElementById('app').classList.add('hide');setAuthMode('login');return;}
+  document.getElementById('auth').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  document.getElementById('footUser').textContent='Owner · '+me.name;
+  industries=await api('/industries');
+  buildIndGrid();
+  agents=await api('/agents');
+  curAgent=agents[0]?.id;
+  await loadAgent();
+  startPolling();
+}
+
+/* ───── AGENT SWITCHER ───── */
+function buildAgentMenu(){
+  document.getElementById('indMenu').innerHTML=agents.map(a=>`<button onclick="pickAgent('${a.id}')" class="${a.id===curAgent?'on':''}"><span class="ico">${a.ico}</span> ${a.name}</button>`).join('')
+    +`<button class="add" onclick="openAdd()">＋ Add another agent</button>`;
+}
+function toggleInd(e){e.stopPropagation();document.getElementById('indMenu').classList.toggle('open');}
+async function pickAgent(id){curAgent=id;document.getElementById('indMenu').classList.remove('open');await loadAgent();}
+function buildIndGrid(){
+  document.getElementById('indGrid').innerHTML=industries.map(i=>`<button onclick="createAgent('${i.key}')"><span class="ico">${i.ico}</span><div><b>${i.name}</b><br><span style="font-family:var(--f-mono);font-size:9.5px;color:var(--ink-dim)">${i.cap}</span></div></button>`).join('');
+}
+function openAdd(){document.getElementById('indMenu').classList.remove('open');document.getElementById('addModal').classList.remove('hide');}
+function closeAdd(){document.getElementById('addModal').classList.add('hide');}
+async function createAgent(key){
+  const a=await api('/agents',{method:'POST',body:JSON.stringify({industry:key,name:industries.find(i=>i.key===key).name})});
+  agents=await api('/agents');curAgent=a.id;closeAdd();await loadAgent();
+}
+
+/* ───── LOAD + RENDER ───── */
+async function loadAgent(){
+  data=await api('/snapshot?agentId='+curAgent);
+  curConv=data.list[0]?.id||null;
+  renderHeader();renderInbox();renderPipeline();renderInsights();renderKnowledge();renderBroadcast();renderSettings();
+}
+function renderHeader(){
+  const a=agents.find(x=>x.id===curAgent);
+  document.getElementById('indIco').textContent=data.ico;document.getElementById('indName').textContent=data.name;
+  document.getElementById('indCap').textContent=data.cap;document.getElementById('footNum').textContent=data.num;
+  document.getElementById('navPipe').textContent=data.navPipe;document.getElementById('ctxConvos').textContent=data.convos;
+  document.getElementById('ctxAuto').textContent=data.auto;document.getElementById('pipeWord').textContent=data.pipeWord;
+  document.getElementById('inboxBadge').textContent=data.list.filter(c=>c.tag==='human').length||'';
+  buildAgentMenu();
+}
+function renderInbox(){
+  document.getElementById('convList').innerHTML=data.list.map(c=>`
+    <div class="conv ${c.id===curConv?'sel':''}" onclick="openConv('${c.id}')">
+      <div class="av" style="background:${c.c}">${c.n[0]}</div>
+      <div class="meta"><div class="row1"><span class="nm">${c.n}</span><span class="tm">${c.t}</span></div>
+        <div class="pv">${c.p}</div><span class="tag ${c.tag}">${c.tt}</span></div>
+    </div>`).join('');
+  if(curConv)renderThread();
+}
+async function openConv(id){curConv=id;document.querySelectorAll('.conv').forEach(e=>e.classList.remove('sel'));await renderThread();renderInbox();}
+let convCache=null;
+async function renderThread(){
+  convCache=await api('/conversation/'+curConv);
+  const c=convCache, info=data.list.find(x=>x.id===curConv)||{};
+  document.getElementById('thAv').style.background=c.color||info.c||'var(--brass)';
+  document.getElementById('thAv').textContent=(c.name||'?')[0];
+  document.getElementById('thName').textContent=c.name;document.getElementById('thNum').textContent=c.phone||'';
+  document.getElementById('msgs').innerHTML=`<div class="day">Today</div>`+c.thread.map(m=>`<div class="bub ${m.s} ${m.ai?'byai':''}">${esc(m.m)}<span class="t">${m.t}</span></div>`).join('');
+  const ms=document.getElementById('msgs');ms.scrollTop=ms.scrollHeight;
+  setTakeoverUI(c.takenOver);
+  document.getElementById('suggestText').textContent=c.suggest||'No suggestion — agent is waiting on the customer.';
+  document.getElementById('suggestBox').style.display=c.takenOver?'none':(c.suggest?'block':'none');
+}
+function setTakeoverUI(on){
+  const b=document.getElementById('takeoverBtn'),dot=document.getElementById('aiDot'),sg=document.getElementById('suggestBox');
+  b.classList.toggle('active',on);b.textContent=on?'Agent paused — resume':'Take over';
+  dot.innerHTML=on?'<i style="background:var(--coral)"></i> you are replying':'<i></i> agent replying';
+  dot.style.color=on?'var(--coral)':'var(--sage)';sg.style.display=on?'none':(convCache?.suggest?'block':'none');
+}
+async function toggleTakeover(){const r=await api('/takeover',{method:'POST',body:JSON.stringify({agentId:curAgent,convId:curConv})});setTakeoverUI(r.takenOver);}
+async function sendReply(){const i=document.getElementById('cInput');if(!i.value.trim())return;
+  await api('/reply',{method:'POST',body:JSON.stringify({agentId:curAgent,convId:curConv,text:i.value})});i.value='';await renderThread();}
+function sendSuggested(){document.getElementById('cInput').value=convCache.suggest;sendReply();}
+function editSuggested(){document.getElementById('cInput').value=convCache.suggest;document.getElementById('cInput').focus();}
+async function simulate(){const i=document.getElementById('simInput');if(!i.value.trim())return;const t=i.value;i.value='';
+  await api('/simulate',{method:'POST',body:JSON.stringify({agentId:curAgent,convId:curConv,text:t})});
+  data=await api('/snapshot?agentId='+curAgent);await renderThread();renderInbox();renderPipeline();}
+
+function renderPipeline(){
+  document.getElementById('board').innerHTML=data.cols.map((col,i)=>`
+    <div class="col"><div class="col-h"><span class="swatch" style="background:${COLORS[i]}"></span><span class="nm">${col.n}</span><span class="ct">${col.items.length}</span></div>
+      <div class="col-body">${col.items.map(it=>`<div class="card"><div class="ct1"><span class="who">${esc(it.w)}</span><span class="amt">${esc(it.a)}</span></div><div class="desc">${esc(it.d)}</div><div class="ft">⟢ via <span class="src">${it.src}</span></div></div>`).join('')}</div></div>`).join('');
+}
+function renderInsights(){
+  document.getElementById('kpis').innerHTML=data.kpis.map(k=>`<div class="kpi"><div class="k">${k[0]}</div><div class="v">${k[1]}</div><div class="d ${k[3]}">${k[2]} vs last week</div></div>`).join('');
+  const hrs=[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1],peak=data.peakHour;
+  document.getElementById('chartSub').textContent=data.chartSub;
+  document.getElementById('chart').innerHTML=hrs.map(h=>{const d=Math.min(Math.abs(h-peak),Math.abs((h<6?h+24:h)-(peak<6?peak+24:peak)));let v=Math.max(8,92-d*13+Math.sin(h)*8);const lbl=h===0?'12a':(h<12?h+'a':(h===12?'12p':(h-12)+'p'));return `<div class="bar ${h===peak?'peak':''}" style="height:${v}%"><span>${lbl}</span></div>`;}).join('');
+  document.getElementById('funnelTitle').textContent=data.funnelTitle;
+  document.getElementById('funnel').innerHTML=data.funnel.map(f=>`<div class="funnel-row"><span class="fl">${f[0]}</span><span class="ftrack"><span class="ffill" style="width:${f[2]}%"></span></span><span class="fv">${f[1]}</span></div>`).join('');
+  document.getElementById('weekStats').innerHTML=data.kpis.map(k=>`<div class="funnel-row"><span class="fl" style="width:auto;flex:1">${k[0]}</span><span class="fv" style="width:auto;color:var(--ink)">${k[1]}</span><span class="fv" style="color:${k[3]==='up'?'var(--sage)':'var(--coral)'}">${k[2]}</span></div>`).join('');
+}
+function renderKnowledge(){
+  document.getElementById('kgrid').innerHTML=data.knowledge.map((c,ci)=>`
+    <div class="kcard"><h3>${c.t}</h3><div class="ksub">${c.s}</div>
+      ${c.f.map((f,fi)=>f[2]==='ta'?`<div class="field"><label>${f[0]}</label><textarea data-c="${ci}" data-f="${fi}">${esc(f[1])}</textarea></div>`:`<div class="field"><label>${f[0]}</label><input data-c="${ci}" data-f="${fi}" value="${esc(f[1])}"></div>`).join('')}
+      <button class="save" onclick="saveKnowledge(this)">Save changes</button><span class="saved hide">Saved ✓</span></div>`).join('');
+}
+async function saveKnowledge(btn){
+  const card=btn.closest('.kcard');
+  card.querySelectorAll('[data-c]').forEach(el=>{data.knowledge[+el.dataset.c].f[+el.dataset.f][1]=el.value;});
+  await api('/knowledge',{method:'PUT',body:JSON.stringify({agentId:curAgent,knowledge:data.knowledge})});
+  const s=btn.nextElementSibling;s.classList.remove('hide');setTimeout(()=>s.classList.add('hide'),1800);
+}
+function renderBroadcast(){
+  document.getElementById('bcBrand').textContent=data.name.toUpperCase();
+  document.getElementById('segPick').innerHTML=data.seg.map((s,i)=>`<label><input type="checkbox" ${i===1?'checked':''} value="${s[0]}"> ${s[0]} <span class="ct">${s[1]} people</span></label>`).join('');
+  syncPreview();
+}
+function syncPreview(){document.getElementById('bcPreview').textContent=document.getElementById('bcMsg').value;}
+async function sendBroadcast(){
+  const segs=[...document.querySelectorAll('#segPick input:checked')].map(x=>x.value);
+  await api('/broadcast',{method:'POST',body:JSON.stringify({agentId:curAgent,segments:segs,message:document.getElementById('bcMsg').value})});
+  const s=document.getElementById('bcSaved');s.classList.remove('hide');setTimeout(()=>s.classList.add('hide'),1800);
+}
+function renderSettings(){
+  document.getElementById('mgrPhone').textContent='Gets alerts for leads, complaints & callbacks · '+data.settings.managerPhone;
+  document.querySelectorAll('#view-settings .toggle').forEach(t=>t.classList.toggle('on',!!data.settings[t.dataset.k]));
+}
+async function toggleSetting(btn){btn.classList.toggle('on');data.settings[btn.dataset.k]=btn.classList.contains('on');
+  await api('/settings',{method:'PUT',body:JSON.stringify({agentId:curAgent,settings:data.settings})});}
+
+/* ───── VIEW SWITCH ───── */
+const TITLES={inbox:['Inbox','Live conversations your agent is handling right now'],pipeline:['Pipeline','Every conversation that turned into something actionable'],insights:['Insights','What the agent did this week — in money, not vanity stats'],knowledge:['Knowledge','Edit once. The agent updates instantly. No code.'],broadcast:['Broadcast','Re-engage past customers with one approved message'],settings:['Settings','Channels, handoff rules, and who gets pinged']};
+let curView='inbox';
+function showView(v){curView=v;document.querySelectorAll('.view').forEach(s=>s.classList.remove('show'));document.getElementById('view-'+v).classList.add('show');
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===v));
+  document.getElementById('vTitle').textContent=TITLES[v][0];document.getElementById('vSub').textContent=TITLES[v][1];document.getElementById('rail').classList.remove('open');}
+
+/* ───── LIVE POLLING ───── */
+function startPolling(){setInterval(async()=>{
+  if(document.hidden||!curAgent)return;
+  if(curView==='inbox'||curView==='pipeline'){
+    try{data=await api('/snapshot?agentId='+curAgent);renderInbox();if(curView==='pipeline')renderPipeline();
+      document.getElementById('inboxBadge').textContent=data.list.filter(c=>c.tag==='human').length||'';}catch{}
+  }
+},4000);}
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>showView(a.dataset.view)));
+document.getElementById('bcMsg').addEventListener('input',syncPreview);
+document.addEventListener('click',e=>{if(!e.target.closest('.switcher'))document.getElementById('indMenu').classList.remove('open');});
+document.getElementById('auEmail').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+document.getElementById('auPass').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+boot();
+</script>
+</body>
+</html>
