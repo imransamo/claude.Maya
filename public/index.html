@@ -443,7 +443,7 @@ async function loadAgent(){
 function renderHeader(){
   const a=agents.find(x=>x.id===curAgent);
   document.getElementById('indIco').textContent=data.ico;document.getElementById('indName').textContent=data.name;
-  document.getElementById('indCap').textContent=data.cap;document.getElementById('footNum').textContent=data.num;
+  document.getElementById('indCap').textContent=data.cap;document.getElementById('footNum').textContent=data.num||'Not configured';
   document.getElementById('navPipe').textContent=data.navPipe;document.getElementById('ctxConvos').textContent=data.convos;
   document.getElementById('ctxAuto').textContent=data.auto;document.getElementById('pipeWord').textContent=data.pipeWord;
   document.getElementById('inboxBadge').textContent=data.list.filter(c=>c.tag==='human').length||'';

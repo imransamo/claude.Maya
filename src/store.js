@@ -8,6 +8,11 @@ import crypto from 'crypto';
 import { TEMPLATES, TAG_TO_COL } from './templates.js';
 
 const COLORS = ['#E0A94E', '#54BE93', '#7C9CF0', '#E96B52', '#C792E0'];
+
+// Display-only defaults for a newly created agent. Set these per brand in the
+// environment; never hardcode a real number here.
+const AGENT_NUMBER = process.env.AGENT_NUMBER || '';
+const MANAGER_PHONE = process.env.MANAGER_PHONE || '';
 const uid = () => crypto.randomBytes(8).toString('hex');
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -47,12 +52,12 @@ function makeAgent(ownerId, industry, overrides = {}) {
   const agent = {
     id, ownerId, industry,
     name: overrides.name || t.name,
-    number: overrides.number || '+92 317 9692777',
+    number: overrides.number || AGENT_NUMBER,
     // live editable knowledge (deep copy)
     knowledge: JSON.parse(JSON.stringify(t.knowledge)),
     system: t.system,
     settings: {
-      managerPhone: '+92 333 7571119',
+      managerPhone: MANAGER_PHONE,
       hourlySummary: true,
       escalateAngry: true,
       voiceInbound: false,
