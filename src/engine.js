@@ -6,6 +6,35 @@
 const MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5-20251001';
 const KEY = process.env.ANTHROPIC_API_KEY || '';
 
+const chatBursts = new Map();
+function allowChat(botId, customer) {
+  const now = Date.now();
+  for (const [key, bucket] of chatBursts) {
+    if (bucket.expires <= now) chatBursts.delete(key);
+  }
+  const keys = [`bot:${botId}`, `chat:${botId}:${customer}`];
+  const buckets = keys.map(key => chatBursts.get(key) || { count: 0, expires: now + 60000 });
+  if (buckets[0].count >= 20 || buckets[1].count >= 5) return false;
+  keys.forEach((key, i) => {
+    buckets[i].count++;
+    chatBursts.set(key, buckets[i]);
+  });
+  return true;
+}
+function boundedChat(system, history, incoming) {
+  if (typeof incoming !== 'string' || Buffer.byteLength(incoming) > 6000) return null;
+  let remaining = 24000 - Buffer.byteLength(system) - Buffer.byteLength(incoming) - 128;
+  if (remaining < 0) return null;
+  const messages = [{ role: 'user', content: incoming }];
+  for (const message of history.slice(-15).reverse()) {
+    if (typeof message.content !== 'string') break;
+    remaining -= Buffer.byteLength(message.content) + 64;
+    if (remaining < 0) break;
+    messages.unshift(message);
+  }
+  return messages;
+}
+
 const TAGS = ['ORDER', 'APPT', 'JOB', 'LEAD', 'COMPLAINT', 'CALLBACK'];
 
 function extractTag(text) {
@@ -25,7 +54,11 @@ function knowledgeBlock(knowledge) {
   ).join('\n');
 }
 
-export async function generateReply({ system, knowledge, history, incoming }) {
+export async function generateReply({ system, knowledge, history, incoming, botId, customer }) {
+  if (typeof incoming !== "string" || !incoming.trim() || Buffer.byteLength(incoming) > 6000) {
+    return { reply: "Please send a short text message so I can help.", tag: null, demo: !KEY };
+  }
+  if (!allowChat(botId, customer)) return { reply: "", tag: null, throttled: true };
   const fullSystem = `${system}\n\n--- BUSINESS KNOWLEDGE (always honour this) ---\n${knowledgeBlock(knowledge)}`;
 
   if (!KEY) {
@@ -51,13 +84,14 @@ export async function generateReply({ system, knowledge, history, incoming }) {
   }
 
   // ── LIVE CLAUDE ──────────────────────────────────────────────────────────
-  const messages = [
-    ...history.map(m => ({ role: m.sender === 'them' ? 'user' : 'assistant', content: m.text })),
-    { role: 'user', content: incoming }
-  ];
+  const messages = boundedChat(fullSystem,
+    history.slice(-15).map(m => ({ role: m.sender === 'them' ? 'user' : 'assistant', content: m.text })),
+    incoming);
+  if (!messages) return { reply: 'Please send a shorter text message so I can help.', tag: null, demo: false };
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: AbortSignal.timeout(20000),
       headers: {
         'content-type': 'application/json',
         'x-api-key': KEY,
