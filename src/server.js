@@ -103,11 +103,8 @@ app.put('/api/settings', auth, ownAgent, (req, res) => {
   Store.saveSettings(req.agentId, req.body.settings);
   res.json({ ok: true });
 });
-app.post('/api/broadcast', auth, ownAgent, (req, res) => {
-  // a real impl sends approved templates via Meta; here we just acknowledge
-  const { segments, message } = req.body;
-  console.log(`[broadcast] agent=${req.agentId} segments=${segments} msg="${message}"`);
-  res.json({ ok: true, queued: true });
+app.post('/api/broadcast', auth, ownAgent, (_req, res) => {
+  res.status(501).json({ error: 'Automated marketing broadcasts are disabled.' });
 });
 
 // ── DEV SIMULATOR — fake an inbound WhatsApp message so you can demo the live
@@ -121,8 +118,9 @@ app.post('/api/simulate', auth, ownAgent, async (req, res) => {
   if (c.takenOver) return res.json({ paused: true }); // human is driving
   const out = await generateReply({
     system: a.system, knowledge: a.knowledge,
-    history: c.messages.slice(-8), incoming: text
+    history: c.messages.slice(-8), incoming: text, botId: req.agentId, customer: c.phone
   });
+  if (out.throttled) return res.status(429).json({ error: 'Chat limit reached. Try again shortly.' });
   Store.appendMessage(req.agentId, c.id, 'us', out.reply, true);
   if (out.tag) Store.setConversationTag(req.agentId, c.id, out.tag);
   await sendWhatsApp(c.phone, out.reply);
@@ -158,8 +156,9 @@ app.post('/webhook', async (req, res) => {
     const a = Store.getAgentRaw(agentId);
     const out = await generateReply({
       system: a.system, knowledge: a.knowledge,
-      history: c.messages.slice(-8), incoming: text
+      history: c.messages.slice(-8), incoming: text, botId: agentId, customer: from
     });
+    if (out.throttled) return;
     Store.appendMessage(agentId, c.id, 'us', out.reply, true);
     if (out.tag) Store.setConversationTag(agentId, c.id, out.tag);
     await sendWhatsApp(from, out.reply);
